@@ -44,6 +44,10 @@ const kPresetFilterSettings: Record<
     name: "Bookmarked",
     icon: BookmarkIcon,
   },
+  direct_review: {
+    name: "Requested from Me",
+    icon: CodeReviewIcon,
+  },
   review_requested: {
     name: "Review Requested",
     icon: CodeReviewIcon,
@@ -116,31 +120,35 @@ export function Sidebar() {
       })}
 
       <ActionList.Divider />
-      {(["assigned", "review_requested", "mention", "archivable"] as const).map(
-        (type) => {
-          if (presetFilterMap[type] == null) return null;
-          const Icon = kPresetFilterSettings[type].icon;
-          return (
-            <ActionList.Item
-              key={type}
-              active={kPresetFilterSearches[type] === filter}
-              onSelect={() => {
-                setFilter(kPresetFilterSearches[type]);
-              }}
-            >
-              <ActionList.LeadingVisual>
-                <Icon />
-              </ActionList.LeadingVisual>
-              {kPresetFilterSettings[type].name}
-              <ActionList.TrailingVisual>
-                <CounterLabel>
-                  {presetFilterMap[type].unread_count}
-                </CounterLabel>
-              </ActionList.TrailingVisual>
-            </ActionList.Item>
-          );
-        },
-      )}
+      {(
+        [
+          "assigned",
+          "direct_review",
+          "review_requested",
+          "mention",
+          "archivable",
+        ] as const
+      ).map((type) => {
+        if (presetFilterMap[type] == null) return null;
+        const Icon = kPresetFilterSettings[type].icon;
+        return (
+          <ActionList.Item
+            key={type}
+            active={kPresetFilterSearches[type] === filter}
+            onSelect={() => {
+              setFilter(kPresetFilterSearches[type]);
+            }}
+          >
+            <ActionList.LeadingVisual>
+              <Icon />
+            </ActionList.LeadingVisual>
+            {kPresetFilterSettings[type].name}
+            <ActionList.TrailingVisual>
+              <CounterLabel>{presetFilterMap[type].unread_count}</CounterLabel>
+            </ActionList.TrailingVisual>
+          </ActionList.Item>
+        );
+      })}
 
       {repoNamespaces.length > 0 ? <ActionList.Divider /> : null}
       {repoNamespaces.map((ns, index) => {

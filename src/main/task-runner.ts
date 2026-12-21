@@ -164,6 +164,7 @@ export class TaskRunner {
       this.#db,
       gh,
       endpoint.id,
+      endpoint.username,
       this.#logger,
       since,
     );
@@ -173,6 +174,7 @@ export class TaskRunner {
       this.#db,
       gh,
       endpoint.id,
+      endpoint.username,
       this.#logger,
     );
     await refresh.run();

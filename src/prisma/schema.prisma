@@ -122,6 +122,9 @@ model Subject {
   merged          Boolean @default(false)
   mergeable       Boolean @default(false)
   mergeable_state String?
+  review_requested_from_me Boolean @default(false)
+  requested_reviewers      String?
+  requested_teams          String?
 
   repository_id String
   endpoint_id   Int

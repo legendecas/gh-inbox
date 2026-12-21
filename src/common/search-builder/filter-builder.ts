@@ -61,6 +61,8 @@ export class FilterBuilder {
         filter = this.filterLabels(values);
       } else if (key === "reasons" || key === "reason") {
         filter = this.filterReasons(values);
+      } else if (key === "review-requested" && values[0] === "me") {
+        filter = { subject: { review_requested_from_me: true } };
       }
 
       if (filter == null) {

@@ -1,7 +1,20 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
 
+import { kPresetFilterSearches } from "../presets.ts";
 import { FilterBuilder } from "./filter-builder.ts";
+import { SearchParser } from "./search-parser.ts";
+
+test("direct review preset selects open threads requesting the endpoint user", () => {
+  const query = new SearchParser().parse(kPresetFilterSearches.direct_review);
+  assert.deepEqual(new FilterBuilder().fromRecord(query).build(), {
+    AND: [
+      { subject: { review_requested_from_me: true } },
+      { subject: { state: { in: ["open"] } } },
+    ],
+    archived: false,
+  });
+});
 
 test("FilterBuilder", () => {
   test("builds keyword filter — single word", () => {

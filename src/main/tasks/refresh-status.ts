@@ -25,9 +25,10 @@ export class RefreshStatusTask extends BaseUpdateTask {
     db: Prisma,
     gh: GitHubClient,
     endpointId: number,
+    username: string,
     logger: Logger,
   ) {
-    super(db, endpointId);
+    super(db, endpointId, username);
     this.#db = db;
     this.#gh = gh;
     this.#endpointId = endpointId;
@@ -112,6 +113,7 @@ export class RefreshStatusTask extends BaseUpdateTask {
 
     const subject = response.data as Issue | PullRequest | Discussion;
     const savedSubject = await this.#db.instance.subject.findUnique({
+      select: { updated_at: true },
       where: { id: `${subject.id}`, endpoint_id: this.#endpointId },
     });
     if (!savedSubject) {
@@ -121,7 +123,10 @@ export class RefreshStatusTask extends BaseUpdateTask {
       return;
     }
 
-    if (savedSubject.updated_at.toISOString() === subject.updated_at) {
+    if (
+      thread.subject_type !== kSubjectType.PullRequest &&
+      savedSubject.updated_at.toISOString() === subject.updated_at
+    ) {
       this.#logger.info(
         `Subject not updated for thread ${thread.subject_url} on endpoint ${this.#endpointId}`,
       );

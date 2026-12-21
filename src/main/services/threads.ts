@@ -44,6 +44,7 @@ export class ThreadsService implements IService, ThreadEndpoint {
     const threadItems: ThreadItem[] = await Promise.all(
       threads.map(async (thread) => {
         const subject = await this.#db.instance.subject.findFirst({
+          omit: { requested_reviewers: true, requested_teams: true },
           where: {
             endpoint_id: options.endpointId,
             number: thread.subject_number,

@@ -14,5 +14,6 @@ export const kFilterKeys = new Set([
   "label",
   "reasons",
   "reason",
+  "review-requested",
   "archived",
 ]);

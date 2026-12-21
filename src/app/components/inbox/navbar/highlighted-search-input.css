@@ -168,6 +168,7 @@
   margin: -1px -2px;
 }
 
+.highlighted-search-input__filter-review-requested,
 .highlighted-search-input__filter-reason,
 .highlighted-search-input__filter-reasons {
   color: #6e3da3;

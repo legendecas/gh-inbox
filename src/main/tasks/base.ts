@@ -18,9 +18,12 @@ export class BaseUpdateTask {
   protected db: Prisma;
   protected endpointId: number;
 
-  constructor(db: Prisma, endpointId: number) {
+  #username: string;
+
+  constructor(db: Prisma, endpointId: number, username: string) {
     this.db = db;
     this.endpointId = endpointId;
+    this.#username = username.toLowerCase();
   }
 
   async updateIssue(issue: Issue, repository: RepositoryRef): Promise<void> {
@@ -106,6 +109,16 @@ export class BaseUpdateTask {
       mergeable,
       mergeable_state,
     } = pullRequest;
+    const reviewers =
+      pullRequest.requested_reviewers?.map((user) => user.login) ?? [];
+    const teams = pullRequest.requested_teams?.map((team) => team.slug) ?? [];
+    const reviewRequests = {
+      requested_reviewers: formatStringList(reviewers),
+      requested_teams: formatStringList(teams),
+      review_requested_from_me: reviewers.some(
+        (login) => login.toLowerCase() === this.#username,
+      ),
+    };
     const labelsStr = formatStringList(labels.map((label) => `${label.name}`));
     const labelIdsStr = formatStringList(labels.map((label) => `${label.id}`));
 
@@ -119,6 +132,7 @@ export class BaseUpdateTask {
         state,
         locked,
         is_draft,
+        ...reviewRequests,
         comment_count: comments,
         html_url,
         created_at: new Date(created_at),
@@ -140,6 +154,7 @@ export class BaseUpdateTask {
         state,
         locked,
         is_draft,
+        ...reviewRequests,
         comment_count: comments,
         html_url,
         created_at: new Date(created_at),

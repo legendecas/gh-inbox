@@ -43,10 +43,11 @@ export class FetchNotificationsTask extends BaseUpdateTask {
     db: Prisma,
     gh: GitHubClient,
     endpointId: number,
+    username: string,
     logger: Logger,
     since?: Date,
   ) {
-    super(db, endpointId);
+    super(db, endpointId, username);
     this.#db = db;
     this.#gh = gh;
     this.#endpointId = endpointId;
