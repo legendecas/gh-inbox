@@ -21,9 +21,19 @@ export interface ThreadListResult {
   threads: ThreadItem[];
 }
 
+export interface ClosedThreadSelection {
+  filter: ThreadFilter;
+  excluded: string[];
+  included: string[];
+}
+
 export interface ThreadEndpoint {
+  countClosed: (endpointId: number, filter: ThreadFilter) => Promise<number>;
   list: (options: ThreadListOptions) => Promise<ThreadListResult>;
-  archive: (endpointId: number, threads: string[]) => Promise<void>;
+  archive: (
+    endpointId: number,
+    threads: string[] | ClosedThreadSelection,
+  ) => Promise<void>;
   markAsRead: (endpointId: number, threads: string[]) => Promise<void>;
   bookmark: (
     endpointId: number,

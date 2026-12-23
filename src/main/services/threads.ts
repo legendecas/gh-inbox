@@ -1,5 +1,6 @@
 import { type StateType, kStateType } from "../../common/github-constants.ts";
 import type {
+  ClosedThreadSelection,
   ThreadEndpoint,
   ThreadItem,
   ThreadListOptions,
@@ -19,6 +20,7 @@ export class ThreadsService implements IService, ThreadEndpoint {
 
   wire(ipcHandle: IpcHandle) {
     ipcHandle.wire("list", this.list);
+    ipcHandle.wire("countClosed", this.countClosed);
     ipcHandle.wire("archive", this.archive);
     ipcHandle.wire("markAsRead", this.markAsRead);
     ipcHandle.wire("bookmark", this.bookmark);
@@ -85,9 +87,39 @@ export class ThreadsService implements IService, ThreadEndpoint {
     };
   }
 
-  async archive(endpointId: number, threads: string[]) {
+  private closedFilter(filter: ThreadFilter): ThreadFilter {
+    return {
+      AND: [filter],
+      subject: {
+        OR: [
+          { merged: true },
+          { closed_at: { not: null } },
+          { is_draft: false, state: { in: ["closed", "merged"] } },
+        ],
+      },
+    };
+  }
+
+  async countClosed(endpointId: number, filter: ThreadFilter) {
+    return this.#db.instance.thread.count({
+      where: { endpoint_id: endpointId, ...this.closedFilter(filter) },
+    });
+  }
+
+  async archive(endpointId: number, threads: string[] | ClosedThreadSelection) {
+    const selection: ThreadFilter = Array.isArray(threads)
+      ? { id: { in: threads } }
+      : {
+          OR: [
+            {
+              ...this.closedFilter(threads.filter),
+              id: { notIn: threads.excluded },
+            },
+            { id: { in: threads.included } },
+          ],
+        };
     await this.#db.instance.thread.updateMany({
-      where: { endpoint_id: endpointId, id: { in: threads } },
+      where: { endpoint_id: endpointId, ...selection },
       data: { archived: true, archived_at: new Date() },
     });
   }

@@ -1,4 +1,10 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 
 import type { ThreadItem, ThreadListResult } from "../../common/ipc/threads.js";
 import { FilterBuilder } from "../../common/search-builder/filter-builder.js";
@@ -7,8 +13,11 @@ import { useCurrentEndpointContext } from "./use-current-endpoint.js";
 import { useFilterContext } from "./use-filter.js";
 
 export const ThreadsContext = createContext({
+  searchKey: "",
   totalCount: 0,
   threads: [] as ThreadItem[],
+  filterQuery: {},
+  countClosed: async () => 0,
   updateTime: Date.now(),
   refreshThreads: () => {
     /* no-op */
@@ -22,16 +31,20 @@ export function useThreadsContext() {
 export function ThreadsProvider({ children }: React.PropsWithChildren) {
   const ctx = useCurrentEndpointContext();
   const { filter, currentPage: page, pageSize } = useFilterContext();
-  const [result, setResult] = useState<ThreadListResult>({
-    totalCount: 0,
-    threads: [],
-  });
+  const searchKey = JSON.stringify([ctx.endpointId, filter]);
+  const [result, setResult] = useState<
+    ThreadListResult & { searchKey: string }
+  >();
 
-  useEffect(() => {
+  const filterQuery = useMemo(() => {
     const searchParser = new SearchParser();
     const filterBuilder = new FilterBuilder();
     const parsedFilter = searchParser.parse(filter);
-    const filterQuery = filterBuilder.fromRecord(parsedFilter).build();
+    return filterBuilder.fromRecord(parsedFilter).build();
+  }, [filter]);
+
+  useEffect(() => {
+    let active = true;
     console.log(
       "Fetching threads with filter:",
       filterQuery,
@@ -48,20 +61,33 @@ export function ThreadsProvider({ children }: React.PropsWithChildren) {
           filter: filterQuery,
           endpointId: ctx.endpointId,
         });
-        setResult(data);
+        if (active) setResult({ ...data, searchKey });
       } catch (error) {
         console.error("Error fetching threads:", error);
       }
     };
 
     fetch();
-  }, [ctx.updateTime, ctx.endpointId, filter, page, pageSize]);
+    return () => {
+      active = false;
+    };
+  }, [ctx.updateTime, ctx.endpointId, filterQuery, page, pageSize, searchKey]);
 
+  const current = result?.searchKey === searchKey ? result : undefined;
   return (
     <ThreadsContext.Provider
       value={{
-        threads: result.threads,
-        totalCount: result.totalCount,
+        threads: current?.threads ?? [],
+        searchKey,
+        filterQuery,
+        countClosed: () =>
+          window.ipc.invoke(
+            "threads",
+            "countClosed",
+            ctx.endpointId,
+            filterQuery,
+          ),
+        totalCount: current?.totalCount ?? 0,
         updateTime: ctx.updateTime,
         refreshThreads: () => ctx.refresh(),
       }}

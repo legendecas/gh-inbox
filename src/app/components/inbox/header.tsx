@@ -9,15 +9,22 @@ import {
 } from "@primer/react";
 import React from "react";
 
+import type { ClosedThreadSelection } from "../../../common/ipc/threads";
 import { useCurrentEndpointContext } from "../../hooks/use-current-endpoint";
 import { useEndpointsContext } from "../../hooks/use-endpoints";
 import "./header.css";
 
 export function Header({
   selectedThreads,
+  selectedCount,
+  selectionScope,
+  clearSelection,
   selectClosedThreads,
 }: {
-  selectedThreads: Set<string>;
+  selectedThreads: string[] | ClosedThreadSelection;
+  selectedCount: number;
+  selectionScope: "manual" | "page" | "loading" | "search";
+  clearSelection: () => void;
   selectClosedThreads: () => void;
 }) {
   const ctx = useCurrentEndpointContext();
@@ -29,8 +36,9 @@ export function Header({
       "threads",
       "archive",
       ctx.endpointId,
-      Array.from(selectedThreads),
+      selectedThreads,
     );
+    clearSelection();
     ctx.refresh();
   }
 
@@ -42,15 +50,25 @@ export function Header({
             <ButtonGroup>
               <IconButton
                 icon={CheckboxIcon}
-                aria-label="Select closed threads"
+                aria-label={
+                  {
+                    manual: "Select closed threads on this page",
+                    page: "Select all closed threads in this search",
+                    loading: "Selecting closed threads",
+                    search: "Clear selection",
+                  }[selectionScope]
+                }
+                disabled={selectionScope === "loading"}
                 onClick={selectClosedThreads}
               />
 
               <Button
                 onClick={archiveThreads}
+                disabled={selectionScope === "loading" || selectedCount <= 0}
                 leadingVisual={<ArchiveIcon size={16} />}
               >
-                Archive
+                {selectionScope === "search" ? "Archive all" : "Archive"}
+                {selectedCount > 0 && ` (${selectedCount})`}
               </Button>
             </ButtonGroup>
           </div>
